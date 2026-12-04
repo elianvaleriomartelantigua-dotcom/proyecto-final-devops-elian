@@ -1,0 +1,31 @@
+services:
+  app:
+    image: ${APP_IMAGE:-tareas-devops:local}
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - datos:/app/data
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
+  monitor:
+    image: node:24-bookworm-slim
+    user: node
+    command: ["node", "/ops/monitor.js"]
+    environment:
+      TARGET_URL: http://app:3000
+    volumes:
+      - ./ops/monitor.js:/ops/monitor.js:ro
+    depends_on:
+      - app
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
+volumes:
+  datos:

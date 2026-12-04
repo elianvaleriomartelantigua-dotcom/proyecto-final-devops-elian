@@ -1,0 +1,75 @@
+name: CI/CD · Tareas DevOps
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: ESLint, Jest y Docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test -- --runInBand
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cobertura
+          path: coverage/
+      - run: docker build -t tareas-devops:ci .
+      - name: Validar contenedor
+        run: |
+          docker run -d --name tareas-ci -p 127.0.0.1:3000:3000 tareas-devops:ci
+          curl -fsS --retry 15 --retry-all-errors --retry-delay 2 http://127.0.0.1:3000/health
+          curl -fsS http://127.0.0.1:3000/metrics
+      - if: failure()
+        run: docker logs tareas-ci || true
+
+  publish-deploy:
+    name: Publicar en GHCR y desplegar para validación
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Definir imagen
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA" >> "$GITHUB_ENV"
+      - name: Publicar imagen
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker build --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" -t "$IMAGE" .
+          docker push "$IMAGE"
+      - name: Descargar y desplegar la imagen publicada en el runner
+        run: |
+          docker image rm "$IMAGE"
+          APP_IMAGE="$IMAGE" docker compose pull
+          APP_IMAGE="$IMAGE" docker compose up -d --wait --wait-timeout 90
+          curl -fsS http://127.0.0.1:3000/
+          curl -fsS -H 'Content-Type: application/json' -d '{"titulo":"Validar despliegue"}' http://127.0.0.1:3000/api/tareas
+          curl -fsS http://127.0.0.1:3000/api/tareas | grep -F 'Validar despliegue'
+          curl -fsS http://127.0.0.1:3000/metrics
+          echo "Imagen validada: `$IMAGE` (entorno temporal)" >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        run: |
+          APP_IMAGE="$IMAGE" docker compose logs --no-color > despliegue.log || true
+          APP_IMAGE="$IMAGE" docker compose down -v
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-despliegue
+          path: despliegue.log

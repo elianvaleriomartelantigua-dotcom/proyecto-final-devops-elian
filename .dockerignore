@@ -1,0 +1,9 @@
+node_modules
+coverage
+.git
+
+.git
+data
+coverage
+node_modules
+docs

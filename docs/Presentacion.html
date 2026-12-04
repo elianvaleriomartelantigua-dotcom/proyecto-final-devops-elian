@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Proyecto final individual: Tareas DevOps</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:24px Arial,sans-serif;color:#182540;background:#e9edf5}main{max-width:1200px;margin:auto}section{aspect-ratio:16/9;background:white;padding:7%;margin:1rem 0;display:flex;flex-direction:column;justify-content:center;overflow-wrap:anywhere}section:first-child{background:#182540;color:white;border-right:28px solid #5b8aee}h1{font-size:clamp(36px,7vw,76px);margin:.2em 0}h2{font-size:clamp(27px,4.2vw,54px);margin:.2em 0 .6em}h3{font-size:1em;margin:.1em 0 .5em}p,li{line-height:1.4}p{margin:.3em 0 .6em}.cols{display:grid;grid-template-columns:1fr 1fr;gap:7%}.cols div{border-top:3px solid #5b8aee;padding-top:1em}small{font-size:.7em;letter-spacing:.06em}nav{position:sticky;bottom:0;padding:.5rem;background:#e9edf5;text-align:center}button{padding:.6rem 1rem;margin:0 .25rem;border-radius:.3rem;border:1px solid #284c9c;background:white;color:#182540;cursor:pointer}
+@media(max-width:640px){body{font-size:17px}.cols{grid-template-columns:1fr;gap:1em}section{aspect-ratio:auto;min-height:360px}}@page{size:12in 6.75in;margin:0}@media print{body{font-size:24px;background:white}section{width:12in;height:6.75in;aspect-ratio:auto;margin:0;break-after:page;print-color-adjust:exact;-webkit-print-color-adjust:exact}section:last-child{break-after:auto}nav{display:none}}
+</style></head><body><main>
+<section><small>ITLA / ELECTIVA 1</small><h1>Tareas DevOps</h1><p>Proyecto final individual</p><p>Elian Valerio Marte Lantigua<br>Matrícula 20240089<br>Profesor: Michael Grullón</p></section>
+<section><h2>Las tareas sobreviven al reinicio</h2><div class="cols"><div><h3>Aplicación</h3><p>El navegador usa la API de Express para crear, completar y eliminar tareas.</p></div><div><h3>Datos</h3><p>SQLite guarda el estado en un archivo. El volumen de Docker conserva ese archivo fuera del contenedor.</p></div></div></section>
+<section><h2>Qué valida la integración continua</h2><div class="cols"><div><h3>Antes de construir</h3><p>ESLint revisa el código. Jest cubre validación, persistencia y rutas HTTP con Supertest.</p></div><div><h3>Antes de publicar</h3><p>Docker arranca la imagen y comprueba salud y métricas. Si la validación falla, no se publica la imagen.</p></div></div></section>
+<section><h2>Publicación y despliegue</h2><div class="cols"><div><h3>Imagen por commit</h3><p>GitHub Actions publica en GHCR con el SHA completo como etiqueta.</p></div><div><h3>Prueba en el runner</h3><p>Compose arranca la imagen publicada y el monitor. El entorno es temporal y no deja una URL pública.</p></div></div></section>
+<section><h2>Cómo detectar una caída</h2><div class="cols"><div><h3>Señales</h3><p><code>/health</code> verifica SQLite. <code>/metrics</code> expone solicitudes, errores 5xx, tareas y tiempo activo.</p></div><div><h3>Respuesta</h3><p>El monitor registra una alerta si la app no responde o si detecta nuevos 5xx. Compose reúne los logs de ambos servicios.</p></div></div></section>
+<section><h2>Demostración en vivo</h2><ol><li>Completar una tarea y reiniciar el contenedor.</li><li>Mostrar la ejecución en Actions y el paquete en GHCR.</li><li>Detener la app, revisar la alerta y confirmar la recuperación.</li></ol></section>
+<section><h2>Qué queda fuera del proyecto</h2><div class="cols"><div><h3>Alcance académico</h3><p>Entorno de prueba temporal y alertas en los logs. Para la presentación, la app se ejecuta localmente.</p></div><div><h3>Siguiente paso</h3><p>Un alojamiento permanente requeriría autenticación, HTTPS y un plan de respaldo verificado.</p></div></div></section>
+</main><nav aria-label="Diapositivas"><button id="prev">Anterior</button><output id="page" aria-live="polite">1 / 7</output><button id="next">Siguiente</button></nav>
+<script>
+const slides = [...document.querySelectorAll('section')];
+let index = 0;
+function go(step) {
+  index = Math.max(0, Math.min(slides.length - 1, index + step));
+  slides[index].scrollIntoView({block:'start'});
+  document.querySelector('#page').textContent = (index + 1) + ' / ' + slides.length;
+}
+document.querySelector('#prev').onclick = () => go(-1);
+document.querySelector('#next').onclick = () => go(1);
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') go(-1);
+  if (e.key === 'ArrowRight') go(1);
+});
+</script></body></html>
